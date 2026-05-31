@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>落ちものパズル</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #1a1a2e;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    font-family: 'Segoe UI', sans-serif;
+    color: #eee;
+  }
+
+  /* ---------- Title Screen ---------- */
+  #title-screen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 32px;
+    padding: 40px;
+  }
+
+  #title-screen h1 {
+    font-size: 48px;
+    color: #fff;
+    letter-spacing: 4px;
+    text-shadow: 0 0 30px rgba(108,92,231,0.9), 0 0 60px rgba(108,92,231,0.5);
+  }
+
+  .title-sub {
+    text-align: center;
+    margin-top: 8px;
+    font-size: 13px;
+    color: #555;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+  }
+
+  .hs-box {
+    background: #16213e;
+    border: 1px solid #333;
+    border-radius: 12px;
+    padding: 20px 28px;
+    min-width: 300px;
+  }
+
+  .hs-box h3 {
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #666;
+    margin-bottom: 14px;
+    text-align: center;
+  }
+
+  .hs-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 7px 0;
+    border-bottom: 1px solid #1e2a40;
+    font-size: 14px;
+  }
+
+  .hs-row:last-child { border-bottom: none; }
+
+  .hs-rank { width: 22px; font-size: 12px; color: #444; }
+  .hs-rank.gold { color: #f9ca24; }
+  .hs-score { font-weight: bold; color: #7ec8e3; font-size: 18px; }
+  .hs-detail { font-size: 11px; color: #555; }
+  .hs-empty { text-align: center; color: #3d3d5c; font-size: 13px; padding: 14px 0; }
+
+  .btn-start {
+    padding: 14px 52px;
+    background: #6c5ce7;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 18px;
+    font-weight: bold;
+    letter-spacing: 3px;
+    transition: 0.2s;
+    box-shadow: 0 0 24px rgba(108,92,231,0.45);
+  }
+  .btn-start:hover { background: #a29bfe; box-shadow: 0 0 36px rgba(162,155,254,0.6); }
+
+  .title-keys {
+    font-size: 12px;
+    color: #3d3d5c;
+    letter-spacing: 1px;
+  }
+
+  /* ---------- Game Screen ---------- */
+  #game-screen { display: none; }
+
+  #app {
+    display: flex;
+    gap: 24px;
+    align-items: flex-start;
+  }
+
+  #game-board {
+    border: 2px solid #444;
+    background: #0d0d1a;
+    display: block;
+    box-shadow: 0 0 30px rgba(100,100,255,0.2);
+  }
+
+  #side-panel {
+    width: 140px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .panel-box {
+    background: #16213e;
+    border: 1px solid #333;
+    border-radius: 8px;
+    padding: 12px 14px;
+  }
+
+  .panel-box h3 {
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #666;
+    margin-bottom: 6px;
+  }
+
+  .val { font-size: 24px; font-weight: bold; }
+  #score-value { color: #7ec8e3; }
+  #best-value  { color: #fd79a8; font-size: 18px; }
+  #level-value { color: #f9ca24; }
+  #lines-value { color: #6ab04c; }
+
+  #next-canvas {
+    display: block;
+    margin: 0 auto;
+    background: #0d0d1a;
+    border-radius: 4px;
+  }
+
+  button {
+    width: 100%;
+    padding: 9px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: bold;
+    transition: 0.2s;
+  }
+
+  #btn-restart { background: #6c5ce7; color: #fff; margin-bottom: 6px; }
+  #btn-restart:hover { background: #a29bfe; }
+
+  #btn-pause, #btn-to-title {
+    background: #2d3436;
+    color: #dfe6e9;
+    border: 1px solid #444;
+    margin-bottom: 6px;
+  }
+  #btn-pause:hover, #btn-to-title:hover { background: #636e72; }
+
+  .keys { font-size: 11px; color: #555; line-height: 1.9; }
+  .keys span {
+    display: inline-block;
+    background: #2d3436;
+    border-radius: 3px;
+    padding: 1px 5px;
+    color: #888;
+    font-family: monospace;
+  }
+
+  /* ---------- In-game overlay ---------- */
+  #overlay {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background: rgba(0,0,0,0.78);
+    border-radius: 2px;
+    gap: 10px;
+    padding: 16px;
+  }
+
+  #overlay h2 { font-size: 30px; color: #fff; text-shadow: 0 0 20px rgba(255,80,80,0.8); }
+
+  .new-hs-badge {
+    background: #f9ca24;
+    color: #1a1a2e;
+    padding: 4px 14px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: bold;
+    letter-spacing: 1px;
+  }
+
+  .ovl-hs {
+    background: #16213e;
+    border: 1px solid #2d3a55;
+    border-radius: 8px;
+    padding: 10px 16px;
+    width: 100%;
+    margin-top: 4px;
+  }
+
+  .ovl-hs-title {
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #555;
+    text-align: center;
+    margin-bottom: 8px;
+  }
+
+  .ovl-hs-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 4px 0;
+    border-bottom: 1px solid #1e2a40;
+    font-size: 12px;
+  }
+
+  .ovl-hs-row:last-child { border-bottom: none; }
+
+  #board-wrap { position: relative; }
+</style>
+</head>
+<body>
+
+<!-- ===== TITLE SCREEN ===== -->
+<div id="title-screen">
+  <div>
+    <h1>落ちものパズル</h1>
+    <p class="title-sub">Falling Puzzle</p>
+  </div>
+
+  <div class="hs-box">
+    <h3>High Scores</h3>
+    <div id="title-hs-list"></div>
+  </div>
+
+  <button class="btn-start" id="btn-title-start">GAME START</button>
+
+  <p class="title-keys">← → 移動 &nbsp;·&nbsp; ↑ 回転 &nbsp;·&nbsp; ↓ 落下 &nbsp;·&nbsp; SPACE 即落下 &nbsp;·&nbsp; P 停止</p>
+</div>
+
+<!-- ===== GAME SCREEN ===== -->
+<div id="game-screen">
+  <div id="app">
+    <div id="board-wrap">
+      <canvas id="game-board" width="300" height="600"></canvas>
+      <div id="overlay"></div>
+    </div>
+
+    <div id="side-panel">
+      <div class="panel-box">
+        <h3>NEXT</h3>
+        <canvas id="next-canvas" width="100" height="100"></canvas>
+      </div>
+      <div class="panel-box">
+        <h3>SCORE</h3>
+        <div class="val" id="score-value">0</div>
+      </div>
+      <div class="panel-box">
+        <h3>BEST</h3>
+        <div id="best-value">0</div>
+      </div>
+      <div class="panel-box">
+        <h3>LEVEL</h3>
+        <div class="val" id="level-value">1</div>
+      </div>
+      <div class="panel-box">
+        <h3>LINES</h3>
+        <div class="val" id="lines-value">0</div>
+      </div>
+      <div class="panel-box">
+        <button id="btn-restart">RESTART</button>
+        <button id="btn-pause">PAUSE</button>
+        <button id="btn-to-title">TITLE</button>
+      </div>
+      <div class="panel-box keys">
+        <span>←→</span> 移動<br>
+        <span>↑</span> 回転<br>
+        <span>↓</span> 落下<br>
+        <span>Space</span> 即落下<br>
+        <span>P</span> 一時停止
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const COLS = 10, ROWS = 20, BLOCK = 30;
+const HS_KEY = 'fallingpuzzle_hs';
+const MAX_HS = 5;
+
+const COLORS = [
+  null,
+  '#00cec9', '#fdcb6e', '#a29bfe', '#55efc4', '#ff7675', '#74b9ff', '#fd79a8',
+];
+
+const SHAPES = [
+  null,
+  [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],
+  [[2,2],[2,2]],
+  [[0,3,0],[3,3,3],[0,0,0]],
+  [[0,4,4],[4,4,0],[0,0,0]],
+  [[5,5,0],[0,5,5],[0,0,0]],
+  [[6,0,0],[6,6,6],[0,0,0]],
+  [[0,0,7],[7,7,7],[0,0,0]],
+];
+
+// ===== High Score =====
+function loadHS() {
+  try { return JSON.parse(localStorage.getItem(HS_KEY)) || []; }
+  catch { return []; }
+}
+
+function addHS(newScore, newLevel, newLines) {
+  const list = loadHS();
+  const isNewTop = !list.length || newScore > list[0].score;
+  list.push({ score: newScore, level: newLevel, lines: newLines });
+  list.sort((a, b) => b.score - a.score);
+  list.splice(MAX_HS);
+  localStorage.setItem(HS_KEY, JSON.stringify(list));
+  return isNewTop;
+}
+
+function getBest() {
+  const list = loadHS();
+  return list.length ? list[0].score : 0;
+}
+
+function renderHsList(containerId) {
+  const list = loadHS();
+  const el = document.getElementById(containerId);
+  if (!list.length) {
+    el.innerHTML = '<div class="hs-empty">まだ記録がありません</div>';
+    return;
+  }
+  el.innerHTML = list.map((s, i) => `
+    <div class="hs-row">
+      <span class="hs-rank ${i === 0 ? 'gold' : ''}">${i + 1}.</span>
+      <span class="hs-score">${s.score.toLocaleString()}</span>
+      <span class="hs-detail">Lv${s.level} / ${s.lines}L</span>
+    </div>
+  `).join('');
+}
+
+// ===== DOM =====
+const canvas   = document.getElementById('game-board');
+const ctx      = canvas.getContext('2d');
+const nextCvs  = document.getElementById('next-canvas');
+const nextCtx  = nextCvs.getContext('2d');
+const scoreEl  = document.getElementById('score-value');
+const levelEl  = document.getElementById('level-value');
+const linesEl  = document.getElementById('lines-value');
+const bestEl   = document.getElementById('best-value');
+const overlay  = document.getElementById('overlay');
+const titleScr = document.getElementById('title-screen');
+const gameScr  = document.getElementById('game-screen');
+
+let board, piece, nextPiece, score, level, lines, gameOver, paused, dropInterval, lastTime, animId;
+let dropAccum = 0;
+
+// ===== Screen switch =====
+function showTitle() {
+  renderHsList('title-hs-list');
+  titleScr.style.display = 'flex';
+  gameScr.style.display  = 'none';
+}
+
+function showGame() {
+  titleScr.style.display = 'none';
+  gameScr.style.display  = 'block';
+}
+
+// ===== Game logic =====
+function createBoard() {
+  return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
+}
+
+function randomPiece() {
+  const id = Math.floor(Math.random() * 7) + 1;
+  const shape = SHAPES[id].map(r => [...r]);
+  return { id, shape, x: Math.floor(COLS / 2) - Math.floor(shape[0].length / 2), y: 0 };
+}
+
+function rotate(shape) {
+  const N = shape.length, M = shape[0].length;
+  const out = Array.from({ length: M }, () => new Array(N).fill(0));
+  for (let r = 0; r < N; r++)
+    for (let c = 0; c < M; c++)
+      out[c][N - 1 - r] = shape[r][c];
+  return out;
+}
+
+function collides(b, p, ox = 0, oy = 0, shape = p.shape) {
+  for (let r = 0; r < shape.length; r++)
+    for (let c = 0; c < shape[r].length; c++) {
+      if (!shape[r][c]) continue;
+      const nx = p.x + c + ox, ny = p.y + r + oy;
+      if (nx < 0 || nx >= COLS || ny >= ROWS) return true;
+      if (ny >= 0 && b[ny][nx]) return true;
+    }
+  return false;
+}
+
+function merge(b, p) {
+  p.shape.forEach((row, r) => row.forEach((v, c) => { if (v) b[p.y + r][p.x + c] = v; }));
+}
+
+function clearLines(b) {
+  let n = 0;
+  for (let r = ROWS - 1; r >= 0; r--) {
+    if (b[r].every(v => v)) { b.splice(r, 1); b.unshift(new Array(COLS).fill(0)); n++; r++; }
+  }
+  return n;
+}
+
+const LINE_SCORES = [0, 100, 300, 500, 800];
+
+function lockPiece() {
+  merge(board, piece);
+  const n = clearLines(board);
+  if (n) {
+    score += (LINE_SCORES[n] || 800) * level;
+    lines += n;
+    level = Math.floor(lines / 10) + 1;
+    dropInterval = Math.max(80, Math.floor(1000 * Math.pow(0.9, level - 1)));
+    updateUI();
+  }
+  piece = nextPiece;
+  nextPiece = randomPiece();
+  drawNext();
+  if (collides(board, piece)) endGame();
+}
+
+function moveDown() {
+  if (!collides(board, piece, 0, 1)) piece.y++;
+  else lockPiece();
+}
+
+function hardDrop() {
+  while (!collides(board, piece, 0, 1)) piece.y++;
+  lockPiece();
+}
+
+function tryRotate() {
+  const rot = rotate(piece.shape);
+  if      (!collides(board, piece,  0, 0, rot)) { piece.shape = rot; }
+  else if (!collides(board, piece,  1, 0, rot)) { piece.x++; piece.shape = rot; }
+  else if (!collides(board, piece, -1, 0, rot)) { piece.x--; piece.shape = rot; }
+}
+
+function getGhostY() {
+  let gy = piece.y;
+  while (!collides(board, { x: piece.x, y: gy + 1, shape: piece.shape }, 0, 0)) gy++;
+  return gy;
+}
+
+// ===== Drawing =====
+function drawBlock(ctx2, x, y, colorId, alpha = 1) {
+  if (!colorId) return;
+  ctx2.globalAlpha = alpha;
+  ctx2.fillStyle = COLORS[colorId];
+  ctx2.fillRect(x * BLOCK + 1, y * BLOCK + 1, BLOCK - 2, BLOCK - 2);
+  ctx2.fillStyle = 'rgba(255,255,255,0.18)';
+  ctx2.fillRect(x * BLOCK + 1, y * BLOCK + 1, BLOCK - 2, 6);
+  ctx2.fillStyle = 'rgba(0,0,0,0.2)';
+  ctx2.fillRect(x * BLOCK + 1, y * BLOCK + BLOCK - 7, BLOCK - 2, 6);
+  ctx2.globalAlpha = 1;
+}
+
+function drawBoard() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+  ctx.lineWidth = 1;
+  for (let r = 0; r < ROWS; r++)
+    for (let c = 0; c < COLS; c++)
+      ctx.strokeRect(c * BLOCK, r * BLOCK, BLOCK, BLOCK);
+
+  board.forEach((row, r) => row.forEach((v, c) => { if (v) drawBlock(ctx, c, r, v); }));
+
+  if (piece) {
+    const gy = getGhostY();
+    if (gy !== piece.y)
+      piece.shape.forEach((row, r) => row.forEach((v, c) => {
+        if (v) drawBlock(ctx, piece.x + c, gy + r, v, 0.2);
+      }));
+    piece.shape.forEach((row, r) => row.forEach((v, c) => {
+      if (v) drawBlock(ctx, piece.x + c, piece.y + r, v);
+    }));
+  }
+}
+
+function drawNext() {
+  nextCtx.clearRect(0, 0, nextCvs.width, nextCvs.height);
+  if (!nextPiece) return;
+  const s = nextPiece.shape;
+  const ox = Math.floor((nextCvs.width  / BLOCK - s[0].length) / 2);
+  const oy = Math.floor((nextCvs.height / BLOCK - s.length)    / 2);
+  s.forEach((row, r) => row.forEach((v, c) => {
+    if (!v) return;
+    nextCtx.fillStyle = COLORS[v];
+    nextCtx.fillRect((ox + c) * BLOCK + 1, (oy + r) * BLOCK + 1, BLOCK - 2, BLOCK - 2);
+    nextCtx.fillStyle = 'rgba(255,255,255,0.18)';
+    nextCtx.fillRect((ox + c) * BLOCK + 1, (oy + r) * BLOCK + 1, BLOCK - 2, 6);
+  }));
+}
+
+function updateUI() {
+  scoreEl.textContent = score.toLocaleString();
+  levelEl.textContent = level;
+  linesEl.textContent = lines;
+  bestEl.textContent  = Math.max(score, getBest()).toLocaleString();
+}
+
+// ===== Game loop =====
+function loop(ts) {
+  if (gameOver || paused) return;
+  const delta = ts - (lastTime || ts);
+  lastTime = ts;
+  dropAccum += delta;
+  if (dropAccum >= dropInterval) { moveDown(); dropAccum = 0; }
+  drawBoard();
+  animId = requestAnimationFrame(loop);
+}
+
+// ===== Start / End =====
+function startGame() {
+  showGame();
+  board = createBoard();
+  score = 0; level = 1; lines = 0;
+  dropInterval = 1000;
+  gameOver = false; paused = false;
+  dropAccum = 0; lastTime = 0;
+  piece = randomPiece();
+  nextPiece = randomPiece();
+  updateUI();
+  drawNext();
+  overlay.style.display = 'none';
+  document.getElementById('btn-pause').textContent = 'PAUSE';
+  if (animId) cancelAnimationFrame(animId);
+  animId = requestAnimationFrame(loop);
+}
+
+function endGame() {
+  gameOver = true;
+  cancelAnimationFrame(animId);
+  drawBoard();
+
+  const isNewTop = addHS(score, level, lines);
+  bestEl.textContent = getBest().toLocaleString();
+
+  const hsList = loadHS();
+  const hsRows = hsList.map((s, i) => `
+    <div class="ovl-hs-row">
+      <span style="color:${i===0?'#f9ca24':'#444'};width:20px;font-size:11px">${i+1}.</span>
+      <span style="font-weight:bold;color:#7ec8e3">${s.score.toLocaleString()}</span>
+      <span style="font-size:10px;color:#555">Lv${s.level}/${s.lines}L</span>
+    </div>
+  `).join('');
+
+  overlay.innerHTML = `
+    <h2>GAME OVER</h2>
+    ${isNewTop ? '<div class="new-hs-badge">NEW HIGH SCORE !</div>' : ''}
+    <p style="font-size:17px;color:#7ec8e3;font-weight:bold">${score.toLocaleString()} pts</p>
+    <p style="font-size:13px;color:#888">Lv${level} &nbsp;/&nbsp; ${lines} ライン</p>
+    <div class="ovl-hs">
+      <div class="ovl-hs-title">High Scores</div>
+      ${hsRows}
+    </div>
+  `;
+  overlay.style.display = 'flex';
+}
+
+function togglePause() {
+  if (gameOver) return;
+  paused = !paused;
+  document.getElementById('btn-pause').textContent = paused ? 'RESUME' : 'PAUSE';
+  if (!paused) { lastTime = 0; animId = requestAnimationFrame(loop); }
+}
+
+// ===== Events =====
+document.getElementById('btn-title-start').addEventListener('click', startGame);
+document.getElementById('btn-restart').addEventListener('click', startGame);
+document.getElementById('btn-pause').addEventListener('click', togglePause);
+document.getElementById('btn-to-title').addEventListener('click', () => {
+  if (animId) cancelAnimationFrame(animId);
+  gameOver = true;
+  showTitle();
+});
+
+document.addEventListener('keydown', e => {
+  if (gameOver || !piece) return;
+  if (paused && e.key !== 'p' && e.key !== 'P') return;
+  switch (e.key) {
+    case 'ArrowLeft':  if (!collides(board, piece, -1, 0)) piece.x--; break;
+    case 'ArrowRight': if (!collides(board, piece,  1, 0)) piece.x++; break;
+    case 'ArrowDown':  moveDown(); dropAccum = 0; break;
+    case 'ArrowUp':    tryRotate(); break;
+    case ' ':          e.preventDefault(); hardDrop(); break;
+    case 'p': case 'P': togglePause(); break;
+  }
+  if (!gameOver) drawBoard();
+});
+
+// ===== Init =====
+showTitle();
+</script>
+</body>
+</html>
