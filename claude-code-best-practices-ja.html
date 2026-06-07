@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Claude Code ベストプラクティス（日本語版）</title>
+  <style>
+    /* ===== 基本リセット ===== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* ===== 全体レイアウト ===== */
+    body {
+      font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'メイリオ', sans-serif;
+      font-size: 16px;
+      line-height: 1.8;
+      color: #2d2d2d;
+      background: #f7f8fa;
+    }
+
+    /* ===== ヘッダー ===== */
+    header {
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      color: white;
+      padding: 60px 24px 48px;
+      text-align: center;
+    }
+    header .badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.3);
+      border-radius: 20px;
+      padding: 4px 16px;
+      font-size: 13px;
+      margin-bottom: 20px;
+      letter-spacing: 0.05em;
+    }
+    header h1 {
+      font-size: clamp(24px, 5vw, 42px);
+      font-weight: 700;
+      margin-bottom: 16px;
+      line-height: 1.3;
+    }
+    header p.subtitle {
+      font-size: 17px;
+      opacity: 0.8;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    /* ===== 目次 ===== */
+    .toc {
+      background: white;
+      border-left: 4px solid #e94560;
+      border-radius: 8px;
+      padding: 24px 28px;
+      margin: 32px auto;
+      max-width: 860px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+    }
+    .toc h2 {
+      font-size: 16px;
+      color: #e94560;
+      margin-bottom: 14px;
+      letter-spacing: 0.05em;
+    }
+    .toc ol {
+      padding-left: 20px;
+    }
+    .toc li {
+      margin: 6px 0;
+    }
+    .toc a {
+      color: #0f3460;
+      text-decoration: none;
+      font-size: 15px;
+    }
+    .toc a:hover { text-decoration: underline; }
+
+    /* ===== メインコンテンツ ===== */
+    main {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 0 20px 80px;
+    }
+
+    /* ===== イントロカード ===== */
+    .intro-card {
+      background: white;
+      border-radius: 12px;
+      padding: 32px;
+      margin: 32px 0;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+      border-top: 4px solid #0f3460;
+    }
+    .intro-card p { margin-bottom: 14px; }
+    .intro-card p:last-child { margin-bottom: 0; }
+
+    /* ===== セクション ===== */
+    section {
+      background: white;
+      border-radius: 12px;
+      padding: 36px 32px;
+      margin: 28px 0;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+    }
+    section h2 {
+      font-size: 22px;
+      color: #0f3460;
+      margin-bottom: 8px;
+      padding-bottom: 12px;
+      border-bottom: 2px solid #e8ecf0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    section h2 .icon {
+      font-size: 26px;
+      line-height: 1;
+    }
+    section h3 {
+      font-size: 18px;
+      color: #16213e;
+      margin: 28px 0 12px;
+    }
+    section p { margin-bottom: 14px; color: #444; }
+    section p:last-child { margin-bottom: 0; }
+
+    /* ===== ヒントボックス ===== */
+    .tip {
+      background: #eef6ff;
+      border-left: 4px solid #3b82f6;
+      border-radius: 6px;
+      padding: 14px 18px;
+      margin: 20px 0;
+      font-size: 15px;
+      color: #1d4ed8;
+    }
+    .tip::before {
+      content: "💡 ポイント：";
+      font-weight: 700;
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    /* ===== 警告ボックス ===== */
+    .warning {
+      background: #fff8e1;
+      border-left: 4px solid #f59e0b;
+      border-radius: 6px;
+      padding: 14px 18px;
+      margin: 20px 0;
+      font-size: 15px;
+      color: #92400e;
+    }
+    .warning::before {
+      content: "⚠️ 注意：";
+      font-weight: 700;
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    /* ===== 補足ボックス ===== */
+    .note {
+      background: #f0fdf4;
+      border-left: 4px solid #22c55e;
+      border-radius: 6px;
+      padding: 14px 18px;
+      margin: 20px 0;
+      font-size: 15px;
+      color: #166534;
+    }
+    .note::before {
+      content: "📝 補足：";
+      font-weight: 700;
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    /* ===== コードブロック ===== */
+    pre {
+      background: #1e1e2e;
+      color: #cdd6f4;
+      border-radius: 8px;
+      padding: 18px 20px;
+      overflow-x: auto;
+      font-size: 13.5px;
+      line-height: 1.6;
+      margin: 16px 0;
+      font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+    }
+    code {
+      background: #e8ecf0;
+      color: #c0392b;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.88em;
+      font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+    }
+    pre code {
+      background: none;
+      color: inherit;
+      padding: 0;
+      border-radius: 0;
+    }
+
+    /* ===== テーブル ===== */
+    .table-wrap { overflow-x: auto; margin: 20px 0; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14.5px;
+    }
+    th {
+      background: #0f3460;
+      color: white;
+      padding: 12px 16px;
+      text-align: left;
+      font-weight: 600;
+    }
+    td {
+      padding: 12px 16px;
+      border-bottom: 1px solid #e8ecf0;
+      vertical-align: top;
+    }
+    tr:nth-child(even) td { background: #f7f8fa; }
+    tr:hover td { background: #eef2ff; }
+
+    /* ===== ステップ ===== */
+    .steps {
+      counter-reset: step;
+      margin: 20px 0;
+    }
+    .step {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 20px;
+      align-items: flex-start;
+    }
+    .step-num {
+      counter-increment: step;
+      background: #0f3460;
+      color: white;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 15px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .step-content { flex: 1; }
+    .step-content h4 {
+      font-size: 16px;
+      color: #0f3460;
+      margin-bottom: 8px;
+    }
+    .step-content p { margin-bottom: 8px; font-size: 15px; }
+
+    /* ===== リスト ===== */
+    ul, ol {
+      padding-left: 22px;
+      margin: 12px 0 12px;
+      color: #444;
+    }
+    li { margin: 8px 0; line-height: 1.7; }
+    li strong { color: #0f3460; }
+
+    /* ===== チェック/バツ テーブル ===== */
+    .check-table th:first-child { background: #16a34a; }
+    .check-table th:last-child  { background: #dc2626; }
+
+    /* ===== パターンカード ===== */
+    .pattern-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin: 20px 0;
+    }
+    @media (max-width: 620px) { .pattern-grid { grid-template-columns: 1fr; } }
+    .pattern-card {
+      border: 1px solid #e8ecf0;
+      border-radius: 8px;
+      padding: 16px;
+      background: #fafbfc;
+    }
+    .pattern-card h4 { font-size: 14px; color: #666; margin-bottom: 6px; }
+    .pattern-card p  { font-size: 14px; color: #333; margin: 0; }
+    .pattern-card.before { border-top: 3px solid #ef4444; }
+    .pattern-card.after  { border-top: 3px solid #22c55e; }
+    .pattern-card.before h4 { color: #ef4444; }
+    .pattern-card.after  h4 { color: #22c55e; }
+
+    /* ===== フッター ===== */
+    footer {
+      text-align: center;
+      padding: 32px 20px;
+      color: #888;
+      font-size: 13px;
+      border-top: 1px solid #e8ecf0;
+      margin-top: 40px;
+    }
+
+    /* ===== セクション番号バッジ ===== */
+    .section-badge {
+      display: inline-block;
+      background: #e94560;
+      color: white;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 12px;
+      margin-bottom: 10px;
+      letter-spacing: 0.05em;
+    }
+
+    /* ===== スムーズスクロール ===== */
+    html { scroll-behavior: smooth; }
+
+    /* ===== 先頭へ戻るボタン ===== */
+    .back-top {
+      position: fixed;
+      bottom: 28px;
+      right: 28px;
+      background: #0f3460;
+      color: white;
+      border: none;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      font-size: 20px;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+    }
+    .back-top:hover { background: #e94560; }
+  </style>
+</head>
+<body>
+
+<!-- ヘッダー -->
+<header>
+  <div class="badge">公式ドキュメント 日本語訳</div>
+  <h1>Claude Code<br>ベストプラクティス</h1>
+  <p class="subtitle">環境設定から並列セッションのスケーリングまで、Claude Code を最大限に活用するためのヒントとパターン</p>
+</header>
+
+<main>
+
+  <!-- 目次 -->
+  <nav class="toc">
+    <h2>目次</h2>
+    <ol>
+      <li><a href="#intro">はじめに — Claude Code とは何か？</a></li>
+      <li><a href="#verify">作業結果を確認する方法を与える</a></li>
+      <li><a href="#plan">まず調査し、計画し、それからコードを書く</a></li>
+      <li><a href="#context">プロンプトに具体的な文脈を与える</a></li>
+      <li><a href="#setup">環境を設定する</a></li>
+      <li><a href="#communicate">効果的なコミュニケーション</a></li>
+      <li><a href="#session">セッションを管理する</a></li>
+      <li><a href="#scale">自動化とスケールアップ</a></li>
+      <li><a href="#pitfalls">よくある失敗パターンを避ける</a></li>
+      <li><a href="#intuition">直感を磨く</a></li>
+    </ol>
+  </nav>
+
+  <!-- イントロ -->
+  <div class="intro-card" id="intro">
+    <p><strong>Claude Code</strong> は、AIによる自律的なコーディング環境です。質問に答えて待つだけのチャットボットとは異なり、Claude Code はファイルを読み込み、コマンドを実行し、変更を加え、あなたが見守ったり別の作業をしている間に自律的に問題を解決します。</p>
+    <p>これにより、働き方が大きく変わります。自分でコードを書いてClaudeにレビューさせるのではなく、<strong>やりたいことを説明するだけでClaudeが実装方法を考えます</strong>。Claudeは探索し、計画し、実装します。</p>
+    <p>ただし、この自律性にはいくつかの制約があります。このガイドでは、Anthropicの内部チームやさまざまなコードベース・言語・環境でClaude Codeを使用するエンジニアの間で実証された、効果的なパターンを紹介します。</p>
+    <div class="tip">
+      ほとんどのベストプラクティスは一つの制約に基づいています：<strong>Claudeのコンテキストウィンドウはすぐに埋まり、埋まるにつれてパフォーマンスが低下します。</strong> コンテキストウィンドウには会話全体（すべてのメッセージ、読み込んだファイル、コマンド出力）が含まれます。LLMのパフォーマンスはコンテキストが埋まるにつれて低下するため、これが最も重要なリソースです。
+    </div>
+  </div>
+
+  <!-- ===== セクション1: 検証 ===== -->
+  <section id="verify">
+    <div class="section-badge">セクション 1</div>
+    <h2><span class="icon">✅</span>作業結果を確認する方法を与える</h2>
+
+    <div class="tip">
+      テスト、ビルド、比較用スクリーンショットなど、Claudeが実行できるチェックを与えてください。それがあなたが「見守るセッション」と「離席できるセッション」の違いです。
+    </div>
+
+    <p>Claude は作業が「終わったように見える」と止まります。確認できるチェックがなければ、「終わったように見える」だけが唯一のシグナルとなり、あなたが検証ループになってしまいます。すべてのミスはあなたが気づくまで待ち続けます。</p>
+    <p>Claudeに合否判定できるチェックを与えれば、ループは自動的に閉じます。Claudeは作業し、チェックを実行し、結果を読み、チェックが通るまで繰り返します。</p>
+    <p>チェックは、Claudeが会話の中で読める結果を返すものであれば何でも構いません：テストスイート、ビルドの終了コード、リンター、フィクスチャと出力を比較するスクリプト、デザインと比較するブラウザのスクリーンショットなど。</p>
+
+    <h3>プロンプトの改善例</h3>
+    <div class="table-wrap">
+      <table>
+        <tr>
+          <th>戦略</th>
+          <th>改善前（曖昧な指示）</th>
+          <th>改善後（具体的な指示）</th>
+        </tr>
+        <tr>
+          <td><strong>検証基準を提供する</strong></td>
+          <td>「メールアドレスを検証する関数を実装して」</td>
+          <td>「validateEmail関数を書いて。テストケース例：user@example.com は true、invalid は false、user@.com は false。実装後にテストを実行して」</td>
+        </tr>
+        <tr>
+          <td><strong>UI変更を視覚的に確認する</strong></td>
+          <td>「ダッシュボードを見栄えよくして」</td>
+          <td>「[スクリーンショットを貼り付け] このデザインを実装して。結果のスクリーンショットを撮って元と比較し、差分を列挙して修正して」</td>
+        </tr>
+        <tr>
+          <td><strong>症状ではなく根本原因に対処する</strong></td>
+          <td>「ビルドが失敗してる」</td>
+          <td>「ビルドがこのエラーで失敗しています：[エラーを貼り付け]。ビルドが成功することを確認しながら修正して。エラーを抑制するのではなく根本原因に対処して」</td>
+        </tr>
+      </table>
+    </div>
+
+    <h3>チェックの強さを選ぶ</h3>
+    <ul>
+      <li><strong>1つのプロンプトで：</strong> 上の表のように、同じメッセージでチェックを実行して繰り返すよう依頼する</li>
+      <li><strong>セッション全体で：</strong> <code>/goal</code> 条件としてチェックを設定する</li>
+      <li><strong>確定的なゲートとして：</strong> Stop hookでスクリプトとしてチェックを実行し、通過するまでターンを終了させない</li>
+      <li><strong>第二の意見として：</strong> 検証サブエージェントが新鮮なコンテキストで結果を確認する</li>
+    </ul>
+
+    <div class="note">
+      Claudeに成功を主張させるのではなく、証拠を示させましょう：テスト出力、実行したコマンドとその結果、または結果のスクリーンショット。証拠を確認する方がご自分で再検証するより速く、見ていなかったセッションでも機能します。
+    </div>
+  </section>
+
+  <!-- ===== セクション2: 計画 ===== -->
+  <section id="plan">
+    <div class="section-badge">セクション 2</div>
+    <h2><span class="icon">🗺️</span>まず調査し、計画し、それからコードを書く</h2>
+
+    <div class="tip">
+      間違った問題を解決しないよう、調査・計画と実装を分けましょう。プランモードを活用してください。
+    </div>
+
+    <p>Claudeをいきなりコーディングさせると、間違った問題を解くコードが生成されることがあります。<strong>プランモード</strong>を使って、調査と実行を分けましょう。</p>
+
+    <h3>推奨ワークフロー（4フェーズ）</h3>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-content">
+          <h4>調査（Explore）</h4>
+          <p>プランモードに入ります。Claudeは変更を加えずにファイルを読んで質問に答えます。</p>
+          <pre>/src/auth を読んで、セッションとログインの処理方法を理解して。
+シークレットの環境変数の管理方法も調べて。</pre>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-content">
+          <h4>計画（Plan）</h4>
+          <p>詳細な実装計画を作成するよう依頼します。<code>Ctrl+G</code>でテキストエディタで計画を直接編集できます。</p>
+          <pre>Google OAuthを追加したい。どのファイルを変更する必要がある？
+セッションフローは？計画を作って。</pre>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-content">
+          <h4>実装（Implement）</h4>
+          <p>プランモードを終了し、計画に対して確認しながらClaudeにコーディングさせます。</p>
+          <pre>計画からOAuthフローを実装して。コールバックハンドラーのテストを書き、
+テストスイートを実行して失敗を修正して。</pre>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <div class="step-content">
+          <h4>コミット（Commit）</h4>
+          <p>説明的なメッセージでコミットし、PRを作成するよう依頼します。</p>
+          <pre>説明的なメッセージでコミットしてPRを開いて</pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="note">
+      プランモードは有用ですが、オーバーヘッドも増えます。タイポの修正、ログ行の追加、変数名の変更など、スコープが明確で修正が小さいタスクは直接依頼しましょう。計画が最も役立つのは、アプローチが不確かなとき、複数ファイルを変更するとき、変更するコードに不慣れなときです。
+    </div>
+  </section>
+
+  <!-- ===== セクション3: コンテキスト ===== -->
+  <section id="context">
+    <div class="section-badge">セクション 3</div>
+    <h2><span class="icon">🎯</span>プロンプトに具体的な文脈を与える</h2>
+
+    <div class="tip">
+      指示が具体的であればあるほど、修正の回数が減ります。
+    </div>
+
+    <p>Claudeは意図を推測できますが、あなたの心は読めません。特定のファイルを参照し、制約を述べ、サンプルパターンを示しましょう。</p>
+
+    <div class="table-wrap">
+      <table>
+        <tr>
+          <th>戦略</th>
+          <th>改善前</th>
+          <th>改善後</th>
+        </tr>
+        <tr>
+          <td><strong>タスクのスコープを絞る</strong><br>ファイル、シナリオ、テストの好みを指定する</td>
+          <td>「foo.pyのテストを追加して」</td>
+          <td>「ユーザーがログアウトしているエッジケースをカバーするfoo.pyのテストを書いて。モックは使わずに。」</td>
+        </tr>
+        <tr>
+          <td><strong>ソースを示す</strong><br>質問に答えられるソースにClaudeを誘導する</td>
+          <td>「なぜExecutionFactoryはこんな変なAPIなの？」</td>
+          <td>「ExecutionFactoryのgit履歴を見て、そのAPIがどうなったか要約して」</td>
+        </tr>
+        <tr>
+          <td><strong>既存パターンを参照する</strong><br>コードベースのパターンを示す</td>
+          <td>「カレンダーウィジェットを追加して」</td>
+          <td>「ホームページの既存ウィジェットの実装パターンを見て。HotDogWidget.phpが良い例。そのパターンに従って、ユーザーが月を選択して前後に移動できる新しいカレンダーウィジェットを実装して。コードベースで既に使われているライブラリ以外は使わずにゼロから構築して。」</td>
+        </tr>
+        <tr>
+          <td><strong>症状を説明する</strong><br>症状、場所、「修正された」状態を提供する</td>
+          <td>「ログインバグを直して」</td>
+          <td>「セッションタイムアウト後にログインが失敗するとユーザーが報告しています。src/auth/の認証フロー、特にトークン更新を確認して。問題を再現する失敗テストを書いてから修正して」</td>
+        </tr>
+      </table>
+    </div>
+
+    <h3>リッチなコンテンツを提供する</h3>
+    <div class="tip">
+      <code>@</code>でファイルを参照したり、スクリーンショット/画像を貼り付けたり、データを直接パイプしたりしましょう。
+    </div>
+    <ul>
+      <li><strong><code>@</code>でファイルを参照</strong> — コードの場所を説明する代わりに直接参照。Claudeは応答前にファイルを読みます</li>
+      <li><strong>画像を直接貼り付け</strong> — コピー&ペーストまたはドラッグ&ドロップ</li>
+      <li><strong>URLを提供</strong> — ドキュメントやAPIリファレンス用。<code>/permissions</code>で頻繁に使うドメインを許可リストに</li>
+      <li><strong>データをパイプ</strong> — <code>cat error.log | claude</code>でファイル内容を直接送信</li>
+      <li><strong>Claudeに必要なものを取得させる</strong> — Bashコマンド、MCPツール、ファイル読み込みで自分でコンテキストを取得させる</li>
+    </ul>
+  </section>
+
+  <!-- ===== セクション4: 環境設定 ===== -->
+  <section id="setup">
+    <div class="section-badge">セクション 4</div>
+    <h2><span class="icon">⚙️</span>環境を設定する</h2>
+
+    <p>いくつかの設定手順により、すべてのセッションでClaude Codeが大幅に効果的になります。</p>
+
+    <h3>効果的な CLAUDE.md を書く</h3>
+    <div class="tip">
+      <code>/init</code>を実行して現在のプロジェクト構造に基づいたCLAUDE.mdのスターターファイルを生成し、時間をかけて洗練させましょう。
+    </div>
+    <p><strong>CLAUDE.md</strong>は、Claudeがすべての会話の最初に読む特別なファイルです。Bashコマンド、コードスタイル、ワークフロールールを記載します。これにより、コードだけからは推測できない永続的なコンテキストがClaudeに提供されます。</p>
+
+    <h4>CLAUDE.md の記載例</h4>
+    <pre># コードスタイル
+- CommonJS（require）ではなくESモジュール（import/export）構文を使う
+- 可能な場合はインポートを分割代入する（例：import { foo } from 'bar'）
+
+# ワークフロー
+- 一連のコード変更が完了したら必ず型チェックを行う
+- パフォーマンスのため、テストスイート全体ではなく単一テストの実行を優先する</pre>
+
+    <h4>何を書くべきか、書かないべきか</h4>
+    <div class="table-wrap">
+      <table class="check-table">
+        <tr>
+          <th>✅ 含めるべきもの</th>
+          <th>❌ 除外すべきもの</th>
+        </tr>
+        <tr>
+          <td>Claudeが推測できないBashコマンド</td>
+          <td>Claudeがコードを読めば分かること</td>
+        </tr>
+        <tr>
+          <td>デフォルトと異なるコードスタイルルール</td>
+          <td>Claudeが既に知っている標準的な言語の慣習</td>
+        </tr>
+        <tr>
+          <td>テスト手順と優先するテストランナー</td>
+          <td>詳細なAPIドキュメント（代わりにリンクを貼る）</td>
+        </tr>
+        <tr>
+          <td>リポジトリのエチケット（ブランチ命名、PR規約）</td>
+          <td>頻繁に変わる情報</td>
+        </tr>
+        <tr>
+          <td>プロジェクト固有のアーキテクチャ上の決定</td>
+          <td>長い説明やチュートリアル</td>
+        </tr>
+        <tr>
+          <td>開発環境の癖（必要な環境変数）</td>
+          <td>コードベースのファイルごとの説明</td>
+        </tr>
+        <tr>
+          <td>よくある落とし穴や非自明な動作</td>
+          <td>「クリーンなコードを書く」などの自明なこと</td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="warning">
+      CLAUDE.mdが長すぎると、Claudeは半分を無視します。ルールが重要なコンテキストの中で埋没するからです。各行について「この指示を削除したらClaudeはミスをするか？」と問いかけてください。そうでなければ削除しましょう。
+    </div>
+
+    <h4>CLAUDE.md を配置できる場所</h4>
+    <ul>
+      <li><code>~/.claude/CLAUDE.md</code> — すべてのClaudeセッションに適用</li>
+      <li><code>./CLAUDE.md</code> — gitにチェックインしてチームで共有</li>
+      <li><code>./CLAUDE.local.md</code> — 個人的なプロジェクト固有のメモ（.gitignoreに追加）</li>
+      <li>親ディレクトリ — モノレポに便利（自動的に読み込まれる）</li>
+      <li>子ディレクトリ — そのディレクトリのファイルを読む際にオンデマンドで読み込まれる</li>
+    </ul>
+
+    <h3>権限を設定する</h3>
+    <div class="tip">
+      オートモードで分類器に承認を任せるか、<code>/permissions</code>で特定コマンドを許可リストに追加するか、<code>/sandbox</code>でOS レベルの分離を使いましょう。割り込みを減らしながらコントロールを維持できます。
+    </div>
+    <p>デフォルトでは、Claude Code はシステムを変更する可能性のあるアクション（ファイルの書き込み、Bashコマンド、MCPツールなど）に対して許可を求めます。3つの方法で割り込みを減らせます：</p>
+    <ul>
+      <li><strong>オートモード：</strong> 別の分類器モデルがコマンドを確認し、リスクのあるもの（スコープの拡大、未知のインフラ、敵対的コンテンツによるアクション）のみをブロック</li>
+      <li><strong>権限許可リスト：</strong> <code>npm run lint</code>や<code>git commit</code>など、安全と分かっている特定のツールを許可</li>
+      <li><strong>サンドボックス：</strong> ファイルシステムとネットワークアクセスを制限するOS レベルの分離を有効化</li>
+    </ul>
+
+    <h3>CLIツールを使う</h3>
+    <div class="tip">
+      外部サービスとやり取りする際は、<code>gh</code>、<code>aws</code>、<code>gcloud</code>、<code>sentry-cli</code>などのCLIツールを使うよう指示しましょう。
+    </div>
+    <p>CLIツールは外部サービスとやり取りする最もコンテキスト効率の高い方法です。GitHubを使うなら<code>gh</code> CLIをインストールしましょう。Claudeはissueの作成、PRのオープン、コメントの読み取りの使い方を知っています。</p>
+
+    <h3>MCPサーバーを接続する</h3>
+    <div class="tip">
+      <code>claude mcp add</code>を実行して、Notion、Figma、データベースなどの外部ツールを接続しましょう。
+    </div>
+    <p>MCPサーバーにより、issueトラッカーから機能を実装したり、データベースを照会したり、監視データを分析したり、Figmaからデザインを統合したり、ワークフローを自動化したりできます。</p>
+
+    <h3>フックを設定する</h3>
+    <div class="tip">
+      例外なく毎回実行する必要があるアクションにはフックを使いましょう。
+    </div>
+    <p>フックはClaudeのワークフローの特定のポイントで自動的にスクリプトを実行します。CLAUDE.mdの指示はアドバイス的ですが、フックは決定的でアクションが確実に実行されることを保証します。</p>
+    <pre>// フックの例をClaudeに書いてもらうには：
+「すべてのファイル編集後にeslintを実行するフックを書いて」
+「migrationsフォルダへの書き込みをブロックするフックを書いて」</pre>
+
+    <h3>スキルを作成する</h3>
+    <div class="tip">
+      <code>.claude/skills/</code>に<code>SKILL.md</code>ファイルを作成して、Claudeにドメイン知識と再利用可能なワークフローを与えましょう。
+    </div>
+    <p>スキルはプロジェクト、チーム、またはドメイン固有の情報でClaudeの知識を拡張します。関連する場合は自動的に適用されるか、<code>/スキル名</code>で直接呼び出せます。</p>
+
+    <h3>カスタムサブエージェントを作成する</h3>
+    <div class="tip">
+      <code>.claude/agents/</code>で特定タスクに委譲できる専門的なアシスタントを定義しましょう。
+    </div>
+    <p>サブエージェントは、許可されたツールの独自セットを持つ独自のコンテキストで実行されます。多くのファイルを読んだり、メイン会話を煩雑にせずに専門的なフォーカスが必要なタスクに便利です。</p>
+    <pre>// セキュリティレビュアーのサブエージェント例
+---
+name: security-reviewer
+description: セキュリティ脆弱性のコードレビュー
+tools: Read, Grep, Glob, Bash
+model: opus
+---
+あなたはシニアセキュリティエンジニアです。以下を確認してください：
+- インジェクション脆弱性（SQL、XSS、コマンドインジェクション）
+- 認証・認可の欠陥
+- コード内のシークレットや認証情報
+- 安全でないデータ処理</pre>
+  </section>
+
+  <!-- ===== セクション5: コミュニケーション ===== -->
+  <section id="communicate">
+    <div class="section-badge">セクション 5</div>
+    <h2><span class="icon">💬</span>効果的なコミュニケーション</h2>
+
+    <h3>コードベースについて質問する</h3>
+    <div class="tip">
+      シニアエンジニアに聞くような質問をClaudeにしましょう。
+    </div>
+    <p>新しいコードベースへのオンボーディング時に、Claude Codeを学習・探索に使いましょう。別のエンジニアに聞くのと同じような質問ができます：</p>
+    <ul>
+      <li>ログはどう機能するの？</li>
+      <li>新しいAPIエンドポイントを作るにはどうすればいい？</li>
+      <li><code>foo.rs</code>の134行目の<code>async move { ... }</code>は何をするの？</li>
+      <li><code>CustomerOnboardingFlowImpl</code>はどんなエッジケースを処理するの？</li>
+      <li>333行目でなぜ<code>bar()</code>ではなく<code>foo()</code>を呼んでるの？</li>
+    </ul>
+
+    <h3>Claudeにインタビューさせる</h3>
+    <div class="tip">
+      大きな機能については、まずClaudeにインタビューさせましょう。最小限のプロンプトから始め、<code>AskUserQuestion</code>ツールを使ってインタビューするよう依頼します。
+    </div>
+    <p>Claudeは技術的な実装、UI/UX、エッジケース、トレードオフなど、まだ考慮していないことについて質問します。</p>
+    <pre>[簡単な説明]を作りたい。AskUserQuestionツールを使って詳しくインタビューして。
+
+技術的な実装、UI/UX、エッジケース、懸念事項、トレードオフについて聞いて。
+明らかな質問は避け、考慮していないかもしれない難しい部分を掘り下げて。
+
+すべてカバーしたらSPEC.mdに完全な仕様を書いて。</pre>
+    <div class="note">
+      仕様が完成したら、実装のために新しいセッションを開始します。新しいセッションは実装に完全に集中したクリーンなコンテキストを持ち、参照できる書面による仕様があります。
+    </div>
+  </section>
+
+  <!-- ===== セクション6: セッション管理 ===== -->
+  <section id="session">
+    <div class="section-badge">セクション 6</div>
+    <h2><span class="icon">🔄</span>セッションを管理する</h2>
+
+    <p>会話は永続的で可逆的です。これを活用しましょう！</p>
+
+    <h3>早めに、そして頻繁に方向修正する</h3>
+    <div class="tip">
+      Claudeが軌道を外れていると気づいたらすぐに修正しましょう。
+    </div>
+    <p>最良の結果は密なフィードバックループから生まれます。</p>
+    <ul>
+      <li><strong><code>Esc</code>：</strong> Claudeを動作中に停止。コンテキストは保持されるので方向転換できます</li>
+      <li><strong><code>Esc + Esc</code> または <code>/rewind</code>：</strong> 以前の会話とコード状態を復元するか、選択したメッセージから要約します</li>
+      <li><strong>「それを取り消して」：</strong> Claudeに変更を元に戻させます</li>
+      <li><strong><code>/clear</code>：</strong> 無関係なタスク間でコンテキストをリセット</li>
+    </ul>
+    <div class="warning">
+      同じ問題で2回以上修正したなら、コンテキストが失敗したアプローチで汚染されています。<code>/clear</code>を実行し、学んだことを組み込んだより具体的なプロンプトで最初からやり直しましょう。
+    </div>
+
+    <h3>コンテキストを積極的に管理する</h3>
+    <div class="tip">
+      無関係なタスクの間には<code>/clear</code>を実行してコンテキストをリセットしましょう。
+    </div>
+    <ul>
+      <li>タスク間で<code>/clear</code>を頻繁に使ってコンテキストウィンドウを完全にリセット</li>
+      <li>自動圧縮が起動すると、Claudeはコードパターン、ファイル状態、重要な決定を要約</li>
+      <li>より細かな制御には<code>/compact 指示</code>を実行（例：<code>/compact APIの変更に集中して</code>）</li>
+      <li>素早い質問には<code>/btw</code>を使う — 答えは却下可能なオーバーレイに表示され、会話履歴に入らない</li>
+    </ul>
+
+    <h3>調査にサブエージェントを使う</h3>
+    <div class="tip">
+      「サブエージェントを使ってXを調査して」と委任しましょう。別のコンテキストで探索することで、実装のためのメイン会話をクリーンに保てます。
+    </div>
+    <pre>サブエージェントを使って認証システムがトークンリフレッシュをどう処理するか、
+再利用すべき既存のOAuthユーティリティがあるかを調査して。</pre>
+    <p>サブエージェントはコードベースを探索し、関連ファイルを読み、メイン会話を煩雑にすることなく要約を報告します。</p>
+
+    <h3>チェックポイントで巻き戻す</h3>
+    <div class="tip">
+      送るプロンプトごとにチェックポイントが作成されます。以前のチェックポイントに会話、コード、またはその両方を復元できます。
+    </div>
+    <p>Claudeは各変更前に自動的にファイルをスナップショットするので、チェックポイントで復元できます。<code>Esc</code>を2回押すか<code>/rewind</code>を実行して巻き戻しメニューを開きます。</p>
+    <div class="warning">
+      チェックポイントはClaudeによる変更のみを追跡します。外部プロセスによる変更は追跡されません。gitの代替ではありません。
+    </div>
+
+    <h3>会話を再開する</h3>
+    <div class="tip">
+      <code>/rename</code>でセッションに名前をつけ、ブランチのように扱いましょう：各ワークストリームに独自の永続的なコンテキストを。
+    </div>
+    <ul>
+      <li><code>claude --continue</code> — 最近のセッションを再開</li>
+      <li><code>claude --resume</code> — リストから選択</li>
+      <li><code>oauth-migration</code>のような説明的な名前をつけると後で見つけやすい</li>
+    </ul>
+  </section>
+
+  <!-- ===== セクション7: スケールアップ ===== -->
+  <section id="scale">
+    <div class="section-badge">セクション 7</div>
+    <h2><span class="icon">🚀</span>自動化とスケールアップ</h2>
+
+    <p>一人のClaudeで効果的になったら、並列セッション、非インタラクティブモード、ファンアウトパターンで出力を倍増させましょう。</p>
+
+    <h3>非インタラクティブモードで実行する</h3>
+    <div class="tip">
+      CI、pre-commitフック、スクリプトで<code>claude -p "プロンプト"</code>を使いましょう。ストリーミングJSON出力には<code>--output-format stream-json --verbose</code>を追加します。
+    </div>
+    <pre># 一回限りのクエリ
+claude -p "このプロジェクトが何をするか説明して"
+
+# スクリプト用の構造化出力
+claude -p "すべてのAPIエンドポイントを列挙して" --output-format json
+
+# リアルタイム処理用ストリーミング
+claude -p "このログファイルを分析して" --output-format stream-json --verbose</pre>
+
+    <h3>複数のClaudeセッションを実行する</h3>
+    <div class="tip">
+      複数のClaudeセッションを並列実行して開発を速めたり、独立した実験を行ったりできます。
+    </div>
+
+    <h4>並列アプローチの選択肢</h4>
+    <ul>
+      <li><strong>ワークツリー：</strong> 分離されたgitチェックアウトで個別のCLIセッションを実行し、編集が衝突しないようにする</li>
+      <li><strong>デスクトップアプリ：</strong> 複数のローカルセッションを視覚的に管理</li>
+      <li><strong>Web版Claude Code：</strong> 分離されたVMのAnthropicが管理するクラウドインフラでセッションを実行</li>
+      <li><strong>エージェントチーム：</strong> 共有タスク、メッセージング、チームリードによる複数セッションの自動調整</li>
+    </ul>
+
+    <h4>ライター/レビュアーパターン</h4>
+    <div class="table-wrap">
+      <table>
+        <tr>
+          <th>セッションA（ライター）</th>
+          <th>セッションB（レビュアー）</th>
+        </tr>
+        <tr>
+          <td>「APIエンドポイントのレート制限を実装して」</td>
+          <td></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>「@src/middleware/rateLimiter.tsのレート制限実装をレビューして。エッジケース、競合状態、既存のミドルウェアパターンとの一貫性を確認して。」</td>
+        </tr>
+        <tr>
+          <td>「こちらがレビューのフィードバックです：[セッションBの出力]。これらの問題に対処して。」</td>
+          <td></td>
+        </tr>
+      </table>
+    </div>
+
+    <h3>ファイル全体にファンアウトする</h3>
+    <div class="tip">
+      タスクをループして各タスクに対して<code>claude -p</code>を呼び出しましょう。バッチ操作の権限をスコープするには<code>--allowedTools</code>を使います。
+    </div>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-content">
+          <h4>タスクリストを生成する</h4>
+          <p>Claudeに移行が必要なすべてのファイルをリストさせる</p>
+          <pre>移行が必要な2000個のPythonファイルをすべてリストして</pre>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-content">
+          <h4>リストをループするスクリプトを書く</h4>
+          <pre>for file in $(cat files.txt); do
+  claude -p "$fileをReactからVueに移行して。OKかFAILを返して。" \
+    --allowedTools "Edit,Bash(git commit *)"
+done</pre>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-content">
+          <h4>数ファイルでテストしてからスケールアップ</h4>
+          <p>最初の2〜3ファイルで何がうまくいかないかを確認しプロンプトを改善してから、全体に実行します。</p>
+        </div>
+      </div>
+    </div>
+
+    <h3>オートモードで自律的に実行する</h3>
+    <pre>claude --permission-mode auto -p "すべてのlintエラーを修正して"</pre>
+    <p>バックグラウンドセーフティチェックによる中断のない実行には、オートモードを使います。分類器モデルが実行前にコマンドをレビューし、スコープの拡大、未知のインフラ、敵対的コンテンツによるアクションをブロックします。</p>
+
+    <h3>敵対的なレビューステップを追加する</h3>
+    <div class="tip">
+      タスクが完了したと判断する前に、サブエージェントに新鮮なコンテキストでdiffをレビューさせてギャップを報告させましょう。
+    </div>
+    <pre>サブエージェントを使ってレート制限のdiffをPLAN.mdに対してレビューして。
+すべての要件が実装されているか、リストされたエッジケースにテストがあるか、
+タスクのスコープ外の変更がないかを確認して。スタイルの好みではなくギャップを報告して。</pre>
+    <div class="note">
+      ギャップを見つけるよう促されたレビュアーは、作業が適切な場合でも通常いくつか報告します。すべての指摘を追うと過剰なエンジニアリング（余分な抽象化レイヤー、防御的なコード、発生しないケースのテスト）につながります。レビュアーには正確さや要件に影響するギャップのみをフラグするよう伝え、残りはオプションとして扱いましょう。
+    </div>
+  </section>
+
+  <!-- ===== セクション8: 失敗パターン ===== -->
+  <section id="pitfalls">
+    <div class="section-badge">セクション 8</div>
+    <h2><span class="icon">⚠️</span>よくある失敗パターンを避ける</h2>
+
+    <p>これらは一般的なミスです。早期に認識することで時間を節約できます：</p>
+
+    <div class="pattern-grid">
+      <div class="pattern-card before">
+        <h4>❌ キッチンシンクセッション</h4>
+        <p>1つのタスクから始め、無関係なことを聞き、また最初のタスクに戻る。コンテキストが無関係な情報で埋まっています。</p>
+      </div>
+      <div class="pattern-card after">
+        <h4>✅ 修正方法</h4>
+        <p>無関係なタスクの間は<code>/clear</code>でリセット。</p>
+      </div>
+
+      <div class="pattern-card before">
+        <h4>❌ 繰り返し修正</h4>
+        <p>Claudeが間違いを犯し、修正し、まだ間違っている、また修正する。コンテキストが失敗したアプローチで汚染されています。</p>
+      </div>
+      <div class="pattern-card after">
+        <h4>✅ 修正方法</h4>
+        <p>2回失敗したら<code>/clear</code>して、学んだことを組み込んだより良い最初のプロンプトを書く。</p>
+      </div>
+
+      <div class="pattern-card before">
+        <h4>❌ 過剰仕様のCLAUDE.md</h4>
+        <p>CLAUDE.mdが長すぎると、重要なルールがノイズに埋もれてClaudeがその半分を無視します。</p>
+      </div>
+      <div class="pattern-card after">
+        <h4>✅ 修正方法</h4>
+        <p>容赦なく削除する。その指示なしにClaudeが正しくできることは削除するかフックに変換する。</p>
+      </div>
+
+      <div class="pattern-card before">
+        <h4>❌ 信頼してから検証のギャップ</h4>
+        <p>Claudeがエッジケースを処理しない、もっともらしい実装を生成します。</p>
+      </div>
+      <div class="pattern-card after">
+        <h4>✅ 修正方法</h4>
+        <p>常に検証を提供する（テスト、スクリプト、スクリーンショット）。検証できないならリリースしない。</p>
+      </div>
+
+      <div class="pattern-card before">
+        <h4>❌ 無限探索</h4>
+        <p>スコープを絞らずに「調査して」と頼む。Claudeが何百ものファイルを読み、コンテキストが埋まります。</p>
+      </div>
+      <div class="pattern-card after">
+        <h4>✅ 修正方法</h4>
+        <p>調査を狭くスコープするか、サブエージェントを使って探索がメインのコンテキストを消費しないようにする。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== セクション9: 直感 ===== -->
+  <section id="intuition">
+    <div class="section-badge">セクション 9</div>
+    <h2><span class="icon">🧠</span>直感を磨く</h2>
+
+    <p>このガイドのパターンは固定されたものではありません。一般的にうまくいく出発点ですが、すべての状況で最適とは限りません。</p>
+
+    <ul>
+      <li>複雑な問題の中にいて履歴が価値あるなら、コンテキストを積み上げるべき場合もあります</li>
+      <li>タスクが探索的なら、計画をスキップしてClaudeに任せるべき場合もあります</li>
+      <li>制約する前に問題をどう解釈するか見たいなら、漠然としたプロンプトが適切な場合もあります</li>
+    </ul>
+
+    <p>何が効果的かに注意を払いましょう。Claudeが優れた出力を生成したとき、何をしたかに注目：プロンプトの構造、提供したコンテキスト、いたモード。Claudeが苦労するとき、なぜかを問いましょう。コンテキストがノイジーすぎた？プロンプトが曖昧すぎた？タスクが一度のパスには大きすぎた？</p>
+
+    <p>時間とともに、どんなガイドも捉えられない直感が身に付きます。いつ具体的にすべきか、いつオープンにすべきか、いつ計画すべきか、いつ探索すべきか、いつコンテキストをクリアすべきか、いつ積み上げるべきかが分かるようになります。</p>
+
+    <div class="tip">
+      Claude Codeは単なるツールではありません。一緒に作業するパートナーです。使えば使うほど、その強みと限界が分かり、より効果的に協力できるようになります。
+    </div>
+  </section>
+
+</main>
+
+<!-- フッター -->
+<footer>
+  <p>このドキュメントは <a href="https://code.claude.com/docs/en/best-practices" target="_blank" rel="noopener">Claude Code ベストプラクティス（英語原文）</a> を日本語に翻訳・再構成したものです。</p>
+  <p style="margin-top:8px;">© Anthropic — 翻訳・HTML化: Claude Sonnet 4.6</p>
+</footer>
+
+<!-- 先頭へ戻るボタン -->
+<a href="#" class="back-top" title="先頭へ戻る">↑</a>
+
+</body>
+</html>
